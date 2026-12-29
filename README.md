@@ -50,7 +50,7 @@ Copia `.env.example` a `.env` y completa:
 | `DASHBOARD_PASSWORD` | sí | Contraseña del dashboard. |
 | `SECRET_KEY` | recomendada | Clave para firmar la sesión del dashboard. |
 | `RSS_CHECK_INTERVAL_SECONDS` | no | Frecuencia de revisión de feeds (por defecto 300). |
-| `SESSION_COOKIE_SECURE` | no | `true` detrás de HTTPS (Coolify), `false` solo para pruebas locales. |
+| `SESSION_COOKIE_SECURE` | no | `false` por defecto. Ponlo en `true` solo si accedes por HTTPS. |
 
 Para generar una `SECRET_KEY`:
 

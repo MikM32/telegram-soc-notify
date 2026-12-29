@@ -46,7 +46,10 @@ HOST = os.getenv("HOST", "0.0.0.0")
 PORT = _as_int("PORT", 8009)
 # Hilos del servidor web (menos hilos = menos memoria; suficiente para tráfico bajo).
 DASHBOARD_THREADS = _as_int("DASHBOARD_THREADS", 4)
-SESSION_COOKIE_SECURE = _as_bool("SESSION_COOKIE_SECURE", True)
+# Poner en true SOLO si accedes al dashboard por HTTPS. Si entras por HTTP
+# (IP/puerto directo o red local) el navegador descartaría la cookie "Secure"
+# y el login no guardaría sesión, rebotando al formulario.
+SESSION_COOKIE_SECURE = _as_bool("SESSION_COOKIE_SECURE", False)
 
 USER_AGENT = os.getenv("USER_AGENT", "telegram-soc-notify/1.0 (rss-avisos)")
 REQUEST_TIMEOUT = _as_int("REQUEST_TIMEOUT", 20)
