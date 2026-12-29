@@ -13,6 +13,6 @@ COPY . .
 RUN mkdir -p /data
 ENV DB_PATH=/data/telegram_soc_notify.db
 
-EXPOSE 8000
+EXPOSE 8009
 
 CMD ["python", "-m", "app.main"]

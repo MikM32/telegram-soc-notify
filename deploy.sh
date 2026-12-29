@@ -66,5 +66,5 @@ log "Desplegando con: ${COMPOSE[*]}"
 log "Contenedores:"
 "${COMPOSE[@]}" ps
 
-log "Listo. Dashboard en http://localhost:8000 (o la IP/dominio de tu servidor en el puerto mapeado)."
+log "Listo. Dashboard en http://localhost:8009 (o la IP/dominio de tu servidor en el puerto mapeado)."
 log "Para ver los logs: ${COMPOSE[*]} logs -f"

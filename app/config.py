@@ -43,7 +43,7 @@ if not SECRET_KEY:
 RSS_CHECK_INTERVAL = _as_int("RSS_CHECK_INTERVAL_SECONDS", 300)
 DB_PATH = os.getenv("DB_PATH", "data/telegram_soc_notify.db")
 HOST = os.getenv("HOST", "0.0.0.0")
-PORT = _as_int("PORT", 8000)
+PORT = _as_int("PORT", 8009)
 SESSION_COOKIE_SECURE = _as_bool("SESSION_COOKIE_SECURE", True)
 
 USER_AGENT = os.getenv("USER_AGENT", "telegram-soc-notify/1.0 (rss-avisos)")

@@ -73,7 +73,7 @@ cp .env.example .env          # y completa las variables
 python -m app.main
 ```
 
-El dashboard queda en http://localhost:8000.
+El dashboard queda en http://localhost:8009.
 
 ## Desplegar en Coolify (Docker Compose)
 
@@ -82,7 +82,7 @@ El dashboard queda en http://localhost:8000.
 3. En **Environment Variables** define las variables de la tabla de arriba
    (mínimo `TELEGRAM_BOT_TOKEN`, `DASHBOARD_PASSWORD` y `SECRET_KEY`).
    Coolify las inyecta en el contenedor; la red la gestiona Coolify automáticamente.
-4. En **Ports Exposes** usa `8000` y activa un dominio con HTTPS desde el proxy de
+4. En **Ports Exposes** usa `8009` y activa un dominio con HTTPS desde el proxy de
    Coolify. Mantén `SESSION_COOKIE_SECURE=true`.
 5. Despliega. La base de datos queda persistida en el volumen `soc-notify-data`.
 
