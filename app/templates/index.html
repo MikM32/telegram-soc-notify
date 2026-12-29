@@ -64,6 +64,10 @@
     <code>/chatid</code> al bot dentro de un hilo para obtener ambos IDs.
     Deja el hilo vacío para el tema General del grupo.
   </p>
+  <form method="post" action="{{ url_for('send_test') }}" class="row">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-ghost">Enviar mensaje de prueba</button>
+  </form>
   <form method="post" action="{{ url_for('destination_add') }}" class="row">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     <input type="text" name="chat_id" placeholder="Chat ID (supergrupo): -100..." required>

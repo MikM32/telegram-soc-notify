@@ -243,6 +243,24 @@ def destination_delete(did_id):
     return redirect(url_for("index"))
 
 
+# ----------------------------------------------------------------- Prueba
+@app.route("/test", methods=["POST"])
+@login_required
+@csrf_protect
+def send_test():
+    sent, errors = rss.send_test_message()
+    if errors:
+        detail = " | ".join(errors[:3])
+        if len(errors) > 3:
+            detail += " ..."
+        flash(f"Prueba con errores: {sent} enviados, {len(errors)} fallaron ({detail}).", "error")
+    elif sent == 0:
+        flash("No hay destinos habilitados para probar.", "error")
+    else:
+        flash(f"Mensaje de prueba enviado a {sent} destino(s).", "success")
+    return redirect(url_for("index"))
+
+
 # ----------------------------------------------------------------- Revisión
 @app.route("/check", methods=["POST"])
 @login_required

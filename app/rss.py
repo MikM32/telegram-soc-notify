@@ -151,3 +151,27 @@ def check_all_feeds():
                         exc,
                     )
     return sent
+
+
+def send_test_message():
+    """Envía un mensaje de prueba a todos los destinos habilitados."""
+    destinations = db.list_destinations(enabled_only=True)
+    if not destinations:
+        return 0, ["No hay destinos habilitados."]
+
+    text = (
+        "Esto es un mensaje de prueba de SOC Notify para confirmar que los avisos "
+        "llegan a este supergrupo e hilo."
+    )
+    sent = 0
+    errors = []
+    for dest in destinations:
+        label = str(dest["chat_id"])
+        if dest.get("thread_id") is not None:
+            label += f" (hilo {dest['thread_id']})"
+        try:
+            send_message(dest["chat_id"], text, thread_id=dest.get("thread_id"))
+            sent += 1
+        except Exception as exc:
+            errors.append(f"{label}: {exc}")
+    return sent, errors
