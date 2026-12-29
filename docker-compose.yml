@@ -14,6 +14,16 @@ services:
         required: false
     volumes:
       - soc-notify-data:/data
+    # Entorno con recursos limitados: tope de memoria y rotación de logs.
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8009/healthz', timeout=5)"]
       interval: 30s

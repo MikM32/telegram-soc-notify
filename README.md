@@ -36,6 +36,7 @@ docker-compose.yml
 
 - Python 3.10+ (o Docker).
 - Un token de bot de Telegram (creado con [@BotFather](https://t.me/BotFather)).
+- Pensado para entornos con pocos recursos: corre bien con ~256 MB de RAM.
 
 ## Configuración
 
@@ -111,7 +112,8 @@ chmod +x deploy.sh
 - Cookies con `HttpOnly`, `SameSite=Lax` y `Secure` cuando hay HTTPS.
 - Protección CSRF en todos los formularios.
 - Comparación de credenciales en tiempo constante y límite de intentos de login.
-- En producción, expón solo el puerto del dashboard detrás del HTTPS de Coolify.
+- En producción, expón solo el puerto del dashboard detrás de un proxy con HTTPS
+  (Coolify, Nginx, Caddy, etc.).
 - El bot solo responde a los comandos administrativos (`/feeds`, `/check`) desde
   chats autorizados (los configurados en el dashboard).
 
@@ -120,3 +122,12 @@ chmod +x deploy.sh
 - Al agregar un feed nuevo, la primera revisión **no** envía avisos: solo marca las
   publicaciones existentes como vistas, para evitar un aluvión de mensajes.
 - Los items se deduplican por `id`/`link` del feed y se limpian automáticamente.
+
+## Huella ligera
+
+- Imagen base `python:3.12-alpine` (más pequeña que `slim`).
+- Sin `python-telegram-bot` ni `httpx`: el bot usa long-polling directo contra la
+  API de Telegram con `requests`. Menos dependencias y menos memoria.
+- Un solo proceso y un solo contenedor (bot + ciclo RSS + dashboard).
+- Límite de memoria del contenedor (`256m`) y rotación de logs en el compose.
+- Hilos del servidor web configurables con `DASHBOARD_THREADS` (por defecto 4).

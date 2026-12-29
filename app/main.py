@@ -1,5 +1,4 @@
 """Punto de entrada: arranca el bot, el ciclo RSS y el dashboard."""
-import asyncio
 import logging
 import threading
 import time
@@ -7,7 +6,7 @@ import time
 from waitress import serve
 
 from . import config, db, rss
-from .bot import build_application
+from .bot import run_polling
 from .dashboard import app as dashboard_app
 
 logging.basicConfig(
@@ -15,11 +14,6 @@ logging.basicConfig(
     format="%(asctime)s %(name)s %(levelname)s %(message)s",
 )
 logger = logging.getLogger("main")
-
-
-def run_bot():
-    application = build_application()
-    asyncio.run(application.run_polling())
 
 
 def run_rss_loop():
@@ -43,12 +37,12 @@ def main():
     if not config.SECRET_KEY:
         logger.warning("SECRET_KEY no definido: las sesiones se invalidarán al reiniciar.")
 
-    threading.Thread(target=run_bot, name="telegram-bot", daemon=True).start()
+    threading.Thread(target=run_polling, name="telegram-bot", daemon=True).start()
     threading.Thread(target=run_rss_loop, name="rss-loop", daemon=True).start()
 
     logger.info("Bot de Telegram y ciclo RSS iniciados.")
     logger.info("Dashboard escuchando en http://%s:%s", config.HOST, config.PORT)
-    serve(dashboard_app, host=config.HOST, port=config.PORT, threads=8)
+    serve(dashboard_app, host=config.HOST, port=config.PORT, threads=config.DASHBOARD_THREADS)
 
 
 if __name__ == "__main__":
