@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Feeds · SOC Notify{% endblock %}
+
+{% block content %}
+<div class="meta">Revisión automática cada {{ interval }} segundos.</div>
+
+<section class="card">
+  <h2>Feeds RSS</h2>
+  <form method="post" action="{{ url_for('feed_add') }}" class="row">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="url" name="url" placeholder="https://ejemplo.com/feed.xml" required>
+    <input type="text" name="name" placeholder="Nombre (opcional)">
+    <button type="submit" class="btn">Agregar feed</button>
+  </form>
+
+  {% if feeds %}
+  <table>
+    <thead>
+      <tr>
+        <th>Nombre</th>
+        <th>URL</th>
+        <th>Estado</th>
+        <th>Última revisión</th>
+        <th>Error</th>
+        <th class="actions">Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for feed in feeds %}
+      <tr>
+        <td>{{ feed.name or "—" }}</td>
+        <td class="url-cell"><a href="{{ feed.url }}" target="_blank" rel="noopener">{{ feed.url }}</a></td>
+        <td>
+          {% if feed.enabled %}<span class="badge badge-on">Activo</span>
+          {% else %}<span class="badge badge-off">Pausado</span>{% endif %}
+        </td>
+        <td>{{ feed.last_checked_at | dt }}</td>
+        <td class="error-cell">{{ feed.error or "" }}</td>
+        <td class="actions">
+          <form method="post" action="{{ url_for('feed_toggle', feed_id=feed.id) }}" class="inline">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm">{{ 'Pausar' if feed.enabled else 'Activar' }}</button>
+          </form>
+          <a class="btn btn-sm" href="{{ url_for('feed_edit', feed_id=feed.id) }}">Editar</a>
+          <form method="post" action="{{ url_for('feed_delete', feed_id=feed.id) }}" class="inline"
+                onsubmit="return confirm('¿Eliminar este feed?');">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-danger">Eliminar</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">Todavía no hay feeds. Agrega uno con el formulario de arriba.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Chats de Telegram</h2>
+  <p class="muted">Estos chats reciben los avisos. Obtén un Chat ID enviando <code>/chatid</code> al bot.</p>
+  <form method="post" action="{{ url_for('chat_add') }}" class="row">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="text" name="chat_id" placeholder="Ej: -1001234567890" required>
+    <button type="submit" class="btn">Agregar chat</button>
+  </form>
+
+  {% if chats %}
+  <table>
+    <thead>
+      <tr>
+        <th>Chat ID</th>
+        <th>Estado</th>
+        <th class="actions">Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for chat in chats %}
+      <tr>
+        <td><code>{{ chat.chat_id }}</code></td>
+        <td>
+          {% if chat.enabled %}<span class="badge badge-on">Activo</span>
+          {% else %}<span class="badge badge-off">Pausado</span>{% endif %}
+        </td>
+        <td class="actions">
+          <form method="post" action="{{ url_for('chat_toggle', cid_id=chat.id) }}" class="inline">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm">{{ 'Pausar' if chat.enabled else 'Activar' }}</button>
+          </form>
+          <form method="post" action="{{ url_for('chat_delete', cid_id=chat.id) }}" class="inline"
+                onsubmit="return confirm('¿Eliminar este chat?');">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-danger">Eliminar</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No hay chats configurados.</p>
+  {% endif %}
+</section>
+{% endblock %}

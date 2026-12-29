@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Editar feed · SOC Notify{% endblock %}
+
+{% block content %}
+<section class="card narrow">
+  <h2>Editar feed</h2>
+  <form method="post">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label>URL
+      <input type="url" name="url" value="{{ feed.url }}" required>
+    </label>
+    <label>Nombre (opcional)
+      <input type="text" name="name" value="{{ feed.name or '' }}">
+    </label>
+    <div class="row">
+      <button type="submit" class="btn">Guardar</button>
+      <a class="btn btn-ghost" href="{{ url_for('index') }}">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

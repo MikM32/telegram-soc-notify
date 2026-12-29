@@ -1,0 +1,25 @@
+services:
+  soc-notify:
+    build: .
+    container_name: soc-notify
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - DB_PATH=/data/telegram_soc_notify.db
+      - HOST=0.0.0.0
+      - PORT=8000
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - soc-notify-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  soc-notify-data:
