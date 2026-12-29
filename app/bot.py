@@ -1,4 +1,8 @@
-"""Bot de Telegram: long-polling directo (sin dependencias pesadas) para comandos."""
+"""Bot de Telegram: long-polling directo (sin dependencias pesadas) para comandos.
+
+Funciona en supergrupos con hilos (topics): las respuestas se envían al mismo
+hilo desde el que se escribió el comando.
+"""
 import html as html_mod
 import logging
 import time
@@ -13,15 +17,26 @@ logger = logging.getLogger("bot")
 API = f"https://api.telegram.org/bot{config.TELEGRAM_BOT_TOKEN}"
 
 
-def _reply(chat_id, text):
+def _reply(chat_id, text, thread_id=None):
     try:
-        send_message(chat_id, text)
+        send_message(chat_id, text, thread_id=thread_id)
     except Exception as exc:
-        logger.warning("No se pudo responder a %s: %s", chat_id, exc)
+        logger.warning("No se pudo responder a %s (hilo %s): %s", chat_id, thread_id, exc)
 
 
 def _authorized(chat_id):
-    return any(str(c["chat_id"]) == str(chat_id) for c in db.list_chat_ids(enabled_only=True))
+    return any(
+        str(d["chat_id"]) == str(chat_id) for d in db.list_destinations(enabled_only=True)
+    )
+
+
+def _chatid_text(chat_id, thread_id):
+    lines = [f"Chat ID: <code>{chat_id}</code>"]
+    if thread_id is not None:
+        lines.append(f"Hilo (topic): <code>{thread_id}</code>")
+    else:
+        lines.append("Hilo (topic): ninguno (tema General del grupo)")
+    return "\n".join(lines)
 
 
 def _handle(update):
@@ -30,6 +45,7 @@ def _handle(update):
         return
 
     chat_id = msg["chat"]["id"]
+    thread_id = msg.get("message_thread_id")
     text = (msg.get("text") or "").strip()
     if not text:
         return
@@ -40,18 +56,19 @@ def _handle(update):
         _reply(
             chat_id,
             "Este bot te avisa cuando llegan publicaciones nuevas de los feeds RSS del SOC.\n\n"
-            f"Tu Chat ID es <code>{chat_id}</code>.\n"
-            "Agrégalo en el dashboard para empezar a recibir los avisos.",
+            + _chatid_text(chat_id, thread_id)
+            + "\n\nAgrega el Chat ID y el hilo en el dashboard para recibir los avisos.",
+            thread_id=thread_id,
         )
     elif cmd == "/chatid":
-        _reply(chat_id, f"Tu Chat ID es <code>{chat_id}</code>.")
+        _reply(chat_id, _chatid_text(chat_id, thread_id), thread_id=thread_id)
     elif cmd == "/feeds":
         if not _authorized(chat_id):
-            _reply(chat_id, "No tienes permisos para usar este comando.")
+            _reply(chat_id, "No tienes permisos para usar este comando.", thread_id=thread_id)
             return
         feeds = db.list_feeds()
         if not feeds:
-            _reply(chat_id, "Todavía no hay feeds configurados.")
+            _reply(chat_id, "Todavía no hay feeds configurados.", thread_id=thread_id)
             return
         lines = []
         for f in feeds:
@@ -64,16 +81,16 @@ def _handle(update):
                 )
             else:
                 lines.append(f"{estado}: <b>{html_mod.escape(label)}</b>")
-        _reply(chat_id, "\n".join(lines))
+        _reply(chat_id, "\n".join(lines), thread_id=thread_id)
     elif cmd == "/check":
         if not _authorized(chat_id):
-            _reply(chat_id, "No tienes permisos para usar este comando.")
+            _reply(chat_id, "No tienes permisos para usar este comando.", thread_id=thread_id)
             return
         sent = rss.check_all_feeds()
         if sent:
-            _reply(chat_id, f"Revisión lista. Se enviaron {sent} avisos nuevos.")
+            _reply(chat_id, f"Revisión lista. Se enviaron {sent} avisos nuevos.", thread_id=thread_id)
         else:
-            _reply(chat_id, "Revisión lista, sin avisos nuevos.")
+            _reply(chat_id, "Revisión lista, sin avisos nuevos.", thread_id=thread_id)
 
 
 def run_polling():

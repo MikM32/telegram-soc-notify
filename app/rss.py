@@ -131,18 +131,23 @@ def check_all_feeds():
     if not feeds:
         return 0
 
-    chat_ids = db.list_chat_ids(enabled_only=True)
-    if not chat_ids:
-        logger.warning("No hay chats de Telegram configurados para recibir avisos.")
+    destinations = db.list_destinations(enabled_only=True)
+    if not destinations:
+        logger.warning("No hay destinos de Telegram configurados para recibir avisos.")
 
     sent = 0
     for feed in feeds:
         for entry, feed_name in check_feed(feed):
             text = format_item(entry, feed_name)[:4096]
-            for chat in chat_ids:
+            for dest in destinations:
                 try:
-                    send_message(chat["chat_id"], text)
+                    send_message(dest["chat_id"], text, thread_id=dest.get("thread_id"))
                     sent += 1
                 except Exception as exc:
-                    logger.warning("No se pudo enviar a %s: %s", chat["chat_id"], exc)
+                    logger.warning(
+                        "No se pudo enviar a %s (hilo %s): %s",
+                        dest["chat_id"],
+                        dest.get("thread_id"),
+                        exc,
+                    )
     return sent

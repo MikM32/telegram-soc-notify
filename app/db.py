@@ -1,4 +1,8 @@
-"""Acceso a la base de datos SQLite (feeds, chats de Telegram y dedupe de items)."""
+"""Acceso a la base de datos SQLite (feeds, destinos de Telegram y dedupe de items).
+
+Un "destino" es la combinación de un supergrupo (`chat_id`) y, opcionalmente, un
+hilo/topic (`thread_id`). Si `thread_id` es NULL, el mensaje va al tema General.
+"""
 import os
 import sqlite3
 import time
@@ -19,9 +23,10 @@ CREATE TABLE IF NOT EXISTS feeds (
     created_at      INTEGER NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS chat_ids (
+CREATE TABLE IF NOT EXISTS destinations (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    chat_id    TEXT NOT NULL UNIQUE,
+    chat_id    TEXT NOT NULL,
+    thread_id  INTEGER,
     enabled    INTEGER NOT NULL DEFAULT 1,
     created_at INTEGER NOT NULL
 );
@@ -60,24 +65,48 @@ def _dicts(conn, sql, params=()):
     return [dict(r) for r in cur.fetchall()]
 
 
+def _migrate_legacy_chat_ids(conn):
+    """Migra la tabla antigua 'chat_ids' (versión sin hilos) a 'destinations'."""
+    exists = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='chat_ids'"
+    ).fetchone()
+    if not exists:
+        return
+    count = conn.execute("SELECT COUNT(*) AS c FROM destinations").fetchone()["c"]
+    if count == 0:
+        conn.execute(
+            "INSERT INTO destinations (chat_id, thread_id, enabled, created_at) "
+            "SELECT chat_id, NULL, enabled, created_at FROM chat_ids"
+        )
+    conn.execute("DROP TABLE chat_ids")
+
+
 def init_db():
     directory = os.path.dirname(os.path.abspath(config.DB_PATH))
     os.makedirs(directory, exist_ok=True)
     with connect() as conn:
         conn.executescript(SCHEMA)
-    _seed_chat_ids()
+        _migrate_legacy_chat_ids(conn)
+    _seed_destinations()
 
 
-def _seed_chat_ids():
-    """Siembra los chats de la variable de entorno solo cuando la tabla está vacía."""
+def _seed_destinations():
+    """Siembra los destinos desde el entorno solo cuando la tabla está vacía.
+
+    Combina TELEGRAM_CHAT_ID x TELEGRAM_THREAD_IDS. Sin hilos, crea un destino
+    por chat apuntando al tema General (thread_id NULL).
+    """
+    chats = config.TELEGRAM_CHAT_IDS
+    if not chats:
+        return
+    threads = config.TELEGRAM_THREAD_IDS or [None]
     with connect() as conn:
-        count = conn.execute("SELECT COUNT(*) AS c FROM chat_ids").fetchone()["c"]
-        if count == 0:
-            for cid in config.TELEGRAM_CHAT_IDS:
-                conn.execute(
-                    "INSERT OR IGNORE INTO chat_ids (chat_id, enabled, created_at) VALUES (?, 1, ?)",
-                    (cid, now_ts()),
-                )
+        count = conn.execute("SELECT COUNT(*) AS c FROM destinations").fetchone()["c"]
+        if count != 0:
+            return
+        for chat_id in chats:
+            for thread_id in threads:
+                _insert_destination(conn, chat_id, thread_id)
 
 
 # ---------------------------------------------------------------- Feeds
@@ -167,38 +196,64 @@ def prune_seen(feed_id, max_age_days=30, max_items=1000):
         )
 
 
-# ------------------------------------------------------------ Chats
-def add_chat_id(chat_id):
+# --------------------------------------------------------- Destinos
+def _parse_thread(value):
+    """Convierte un valor de hilo a int o None (tema General)."""
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    try:
+        return int(text)
+    except ValueError:
+        raise ValueError("El hilo debe ser un número entero")
+
+
+def _insert_destination(conn, chat_id, thread_id):
+    exists = conn.execute(
+        "SELECT 1 FROM destinations WHERE chat_id = ? AND thread_id IS ?",
+        (chat_id, thread_id),
+    ).fetchone()
+    if exists:
+        return
+    conn.execute(
+        "INSERT INTO destinations (chat_id, thread_id, enabled, created_at) VALUES (?, ?, 1, ?)",
+        (chat_id, thread_id, now_ts()),
+    )
+
+
+def add_destination(chat_id, thread_id=None):
     chat_id = (chat_id or "").strip()
     if not chat_id:
         raise ValueError("El Chat ID no puede estar vacío")
+    thread_id = _parse_thread(thread_id)
     with connect() as conn:
-        conn.execute(
-            "INSERT OR IGNORE INTO chat_ids (chat_id, enabled, created_at) VALUES (?, 1, ?)",
-            (chat_id, now_ts()),
-        )
+        _insert_destination(conn, chat_id, thread_id)
 
 
-def list_chat_ids(enabled_only=False):
+def list_destinations(enabled_only=False):
     with connect() as conn:
-        sql = "SELECT * FROM chat_ids"
+        sql = "SELECT * FROM destinations"
         if enabled_only:
             sql += " WHERE enabled = 1"
         sql += " ORDER BY id"
         return _dicts(conn, sql)
 
 
-def get_chat(cid_id):
+def get_destination(did_id):
     with connect() as conn:
-        rows = _dicts(conn, "SELECT * FROM chat_ids WHERE id = ?", (cid_id,))
+        rows = _dicts(conn, "SELECT * FROM destinations WHERE id = ?", (did_id,))
         return rows[0] if rows else None
 
 
-def set_chat_enabled(cid_id, enabled):
+def set_destination_enabled(did_id, enabled):
     with connect() as conn:
-        conn.execute("UPDATE chat_ids SET enabled = ? WHERE id = ?", (1 if enabled else 0, cid_id))
+        conn.execute(
+            "UPDATE destinations SET enabled = ? WHERE id = ?", (1 if enabled else 0, did_id)
+        )
 
 
-def delete_chat_id(cid_id):
+def delete_destination(did_id):
     with connect() as conn:
-        conn.execute("DELETE FROM chat_ids WHERE id = ?", (cid_id,))
+        conn.execute("DELETE FROM destinations WHERE id = ?", (did_id,))

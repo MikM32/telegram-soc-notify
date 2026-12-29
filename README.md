@@ -11,7 +11,7 @@ vulnerabilidades, etc.) y los avisos llegan solos a Telegram.
 - Revisa periódicamente todos los feeds RSS configurados.
 - Detecta publicaciones nuevas y las envía por Telegram (sin repetir las ya vistas).
 - Dashboard web con login para agregar, editar, pausar y eliminar feeds.
-- Gestión de los chats de Telegram que reciben avisos.
+- Gestión de los destinos de Telegram (supergrupo + hilos/topics) que reciben avisos.
 - Comandos en el bot: `/start`, `/chatid`, `/feeds` y `/check`.
 
 ## Estructura
@@ -19,7 +19,7 @@ vulnerabilidades, etc.) y los avisos llegan solos a Telegram.
 ```
 app/
   config.py      # lee variables de entorno
-  db.py          # SQLite (feeds, chats, dedupe de items)
+  db.py          # SQLite (feeds, destinos, dedupe de items)
   notify.py      # envía mensajes por la API de Telegram
   rss.py         # obtiene feeds y detecta items nuevos
   bot.py         # bot de Telegram (comandos)
@@ -45,7 +45,8 @@ Copia `.env.example` a `.env` y completa:
 | Variable | Obligatoria | Descripción |
 | --- | --- | --- |
 | `TELEGRAM_BOT_TOKEN` | sí | Token del bot de Telegram. |
-| `TELEGRAM_CHAT_ID` | no | Chat ID(s) separados por comas, para sembrar la BD en el primer arranque. |
+| `TELEGRAM_CHAT_ID` | no | ID del supergrupo (número negativo), o varios separados por comas. |
+| `TELEGRAM_THREAD_IDS` | no | Hilo(s)/topic(s) del supergrupo separados por comas. Vacío = tema General. |
 | `DASHBOARD_USERNAME` | no | Usuario del dashboard (por defecto `admin`). |
 | `DASHBOARD_PASSWORD` | sí | Contraseña del dashboard. |
 | `SECRET_KEY` | recomendada | Clave para firmar la sesión del dashboard. |
@@ -58,11 +59,19 @@ Para generar una `SECRET_KEY`:
 python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-## Obtener el Chat ID
+## Obtener el Chat ID y el hilo (topic)
 
-1. Inicia el bot (ver abajo).
-2. Escríbele `/chatid` por Telegram.
-3. El bot responde con tu Chat ID. Agrégalo al dashboard (o en `TELEGRAM_CHAT_ID`).
+Works con supergrupos y sus hilos:
+
+1. Agrega el bot al supergrupo y dale permisos para publicar (y de ser necesario, que
+   tenga "modo privado" desactivado en BotFather para leer los comandos en grupos).
+2. Escríbele `/chatid` por Telegram (en el tema General o dentro de un hilo).
+3. El bot responde con el **Chat ID** (el número negativo del supergrupo) y, si estás
+   dentro de un hilo, el **Hilo (topic)**.
+4. Agrégalos al dashboard (o en `TELEGRAM_CHAT_ID` / `TELEGRAM_THREAD_IDS`).
+
+> Para que el bot pueda publicar en un hilo concreto debe ser administrador del
+> supergrupo o tener permiso de enviar mensajes en ese hilo.
 
 ## Ejecutar en local (sin Docker)
 

@@ -29,6 +29,24 @@ TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 # Después se gestionan desde el dashboard.
 TELEGRAM_CHAT_IDS = [c.strip() for c in os.getenv("TELEGRAM_CHAT_ID", "").split(",") if c.strip()]
 
+
+def _parse_int_list(name: str):
+    values = []
+    for part in os.getenv(name, "").split(","):
+        part = part.strip()
+        if not part:
+            continue
+        try:
+            values.append(int(part))
+        except ValueError:
+            continue
+    return values
+
+
+# Hilos/topics del supergrupo (separados por comas) para sembrar la BD en el
+# primer arranque. Se combina con TELEGRAM_CHAT_ID (chat x hilo). Vacío = tema General.
+TELEGRAM_THREAD_IDS = _parse_int_list("TELEGRAM_THREAD_IDS")
+
 # --- Dashboard ---
 DASHBOARD_USERNAME = os.getenv("DASHBOARD_USERNAME", "admin").strip()
 DASHBOARD_PASSWORD = os.getenv("DASHBOARD_PASSWORD", "")

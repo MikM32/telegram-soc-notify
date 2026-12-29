@@ -8,7 +8,7 @@ from . import config
 logger = logging.getLogger("notify")
 
 
-def send_message(chat_id, text, parse_mode="HTML", disable_web_page_preview=True):
+def send_message(chat_id, text, parse_mode="HTML", disable_web_page_preview=True, thread_id=None):
     if not config.TELEGRAM_BOT_TOKEN:
         raise RuntimeError("TELEGRAM_BOT_TOKEN no configurado")
 
@@ -19,6 +19,8 @@ def send_message(chat_id, text, parse_mode="HTML", disable_web_page_preview=True
         "parse_mode": parse_mode,
         "disable_web_page_preview": disable_web_page_preview,
     }
+    if thread_id is not None:
+        payload["message_thread_id"] = thread_id
     resp = requests.post(url, json=payload, timeout=config.REQUEST_TIMEOUT)
     data = resp.json()
     if not data.get("ok"):

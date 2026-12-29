@@ -58,38 +58,48 @@
 </section>
 
 <section class="card">
-  <h2>Chats de Telegram</h2>
-  <p class="muted">Estos chats reciben los avisos. Obtén un Chat ID enviando <code>/chatid</code> al bot.</p>
-  <form method="post" action="{{ url_for('chat_add') }}" class="row">
+  <h2>Destinos de Telegram (supergrupo + hilos)</h2>
+  <p class="muted">
+    Cada destino es un supergrupo y, opcionalmente, un hilo (topic). Envíale
+    <code>/chatid</code> al bot dentro de un hilo para obtener ambos IDs.
+    Deja el hilo vacío para el tema General del grupo.
+  </p>
+  <form method="post" action="{{ url_for('destination_add') }}" class="row">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-    <input type="text" name="chat_id" placeholder="Ej: -1001234567890" required>
-    <button type="submit" class="btn">Agregar chat</button>
+    <input type="text" name="chat_id" placeholder="Chat ID (supergrupo): -100..." required>
+    <input type="number" name="thread_id" placeholder="Hilo (topic, opcional)">
+    <button type="submit" class="btn">Agregar destino</button>
   </form>
 
-  {% if chats %}
+  {% if destinations %}
   <table>
     <thead>
       <tr>
         <th>Chat ID</th>
+        <th>Hilo (topic)</th>
         <th>Estado</th>
         <th class="actions">Acciones</th>
       </tr>
     </thead>
     <tbody>
-      {% for chat in chats %}
+      {% for dest in destinations %}
       <tr>
-        <td><code>{{ chat.chat_id }}</code></td>
+        <td><code>{{ dest.chat_id }}</code></td>
         <td>
-          {% if chat.enabled %}<span class="badge badge-on">Activo</span>
+          {% if dest.thread_id is not none %}<code>{{ dest.thread_id }}</code>
+          {% else %}<span class="muted">General</span>{% endif %}
+        </td>
+        <td>
+          {% if dest.enabled %}<span class="badge badge-on">Activo</span>
           {% else %}<span class="badge badge-off">Pausado</span>{% endif %}
         </td>
         <td class="actions">
-          <form method="post" action="{{ url_for('chat_toggle', cid_id=chat.id) }}" class="inline">
+          <form method="post" action="{{ url_for('destination_toggle', did_id=dest.id) }}" class="inline">
             <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-            <button type="submit" class="btn btn-sm">{{ 'Pausar' if chat.enabled else 'Activar' }}</button>
+            <button type="submit" class="btn btn-sm">{{ 'Pausar' if dest.enabled else 'Activar' }}</button>
           </form>
-          <form method="post" action="{{ url_for('chat_delete', cid_id=chat.id) }}" class="inline"
-                onsubmit="return confirm('¿Eliminar este chat?');">
+          <form method="post" action="{{ url_for('destination_delete', did_id=dest.id) }}" class="inline"
+                onsubmit="return confirm('¿Eliminar este destino?');">
             <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-sm btn-danger">Eliminar</button>
           </form>
@@ -99,7 +109,7 @@
     </tbody>
   </table>
   {% else %}
-  <p class="muted">No hay chats configurados.</p>
+  <p class="muted">No hay destinos configurados.</p>
   {% endif %}
 </section>
 {% endblock %}

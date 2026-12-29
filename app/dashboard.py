@@ -1,4 +1,4 @@
-"""Dashboard web (Flask) para gestionar feeds RSS y chats de Telegram."""
+"""Dashboard web (Flask) para gestionar feeds RSS y destinos de Telegram (supergrupo + hilos)."""
 import hmac
 import logging
 import secrets
@@ -148,9 +148,9 @@ def logout():
 @login_required
 def index():
     feeds = db.list_feeds()
-    chats = db.list_chat_ids()
+    destinations = db.list_destinations()
     return render_template(
-        "index.html", feeds=feeds, chats=chats, interval=config.RSS_CHECK_INTERVAL
+        "index.html", feeds=feeds, destinations=destinations, interval=config.RSS_CHECK_INTERVAL
     )
 
 
@@ -209,36 +209,37 @@ def feed_delete(feed_id):
     return redirect(url_for("index"))
 
 
-# ------------------------------------------------------------------ Chats
-@app.route("/chats/add", methods=["POST"])
+# ------------------------------------------------------------- Destinos
+@app.route("/destinations/add", methods=["POST"])
 @login_required
 @csrf_protect
-def chat_add():
+def destination_add():
     chat_id = request.form.get("chat_id", "")
+    thread_id = request.form.get("thread_id", "")
     try:
-        db.add_chat_id(chat_id)
-        flash("Chat agregado.", "success")
+        db.add_destination(chat_id, thread_id or None)
+        flash("Destino agregado.", "success")
     except Exception as exc:
         flash(f"No se pudo agregar: {exc}", "error")
     return redirect(url_for("index"))
 
 
-@app.route("/chats/<int:cid_id>/toggle", methods=["POST"])
+@app.route("/destinations/<int:did_id>/toggle", methods=["POST"])
 @login_required
 @csrf_protect
-def chat_toggle(cid_id):
-    chat = db.get_chat(cid_id)
-    if chat:
-        db.set_chat_enabled(cid_id, not chat["enabled"])
+def destination_toggle(did_id):
+    dest = db.get_destination(did_id)
+    if dest:
+        db.set_destination_enabled(did_id, not dest["enabled"])
     return redirect(url_for("index"))
 
 
-@app.route("/chats/<int:cid_id>/delete", methods=["POST"])
+@app.route("/destinations/<int:did_id>/delete", methods=["POST"])
 @login_required
 @csrf_protect
-def chat_delete(cid_id):
-    db.delete_chat_id(cid_id)
-    flash("Chat eliminado.", "success")
+def destination_delete(did_id):
+    db.delete_destination(did_id)
+    flash("Destino eliminado.", "success")
     return redirect(url_for("index"))
 
 
