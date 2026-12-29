@@ -89,11 +89,20 @@ El dashboard queda en http://localhost:8000.
 > Si tu versión de Compose no soporta `env_file` con `required: false`, borra el
 > bloque `env_file` del `docker-compose.yml` y define todas las variables en Coolify.
 
-### Despliegue local con Docker
+### Despliegue con Docker (script automático)
 
 ```bash
-cp .env.example .env   # completa las variables
-docker compose up --build -d
+./deploy.sh
+```
+
+El script crea `.env` si no existe, valida las variables obligatorias
+(`TELEGRAM_BOT_TOKEN` y `DASHBOARD_PASSWORD`), genera la `SECRET_KEY` si falta y
+levanta los contenedores con `docker compose up -d --build`.
+
+Si el script no tiene permisos de ejecución, dárselos antes:
+
+```bash
+chmod +x deploy.sh
 ```
 
 ## Seguridad
